@@ -2,8 +2,13 @@
 
 import { Button, Flex, Space, Table, Modal, Form, Input, Select } from "antd";
 import type { TableProps } from "antd";
-import { EditOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { useState } from "react";
+import {
+  EditOutlined,
+  DeleteOutlined,
+  PlusOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
+import { useMemo, useState } from "react";
 
 interface Student {
   id: string;
@@ -18,6 +23,7 @@ export default function MainTable() {
   const [students, setStudents] = useState<Student[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [searchText, setSearchText] = useState("");
   const [form] = Form.useForm();
 
   const showModal = () => {
@@ -64,6 +70,22 @@ export default function MainTable() {
   const handleDelete = (record: Student) => {
     setStudents(students.filter((student) => student.id !== record.id));
   };
+
+  const filteredStudents = useMemo(() => {
+    if (!searchText) return students;
+
+    const searchLower = searchText.toLowerCase();
+    return students.filter(
+      (student) =>
+        student.name.toLowerCase().includes(searchLower) ||
+        student.dateOfBirth.toLowerCase().includes(searchLower) ||
+        student.grade.toString().includes(searchLower) ||
+        new Date(student.dateOfBirth)
+          .toLocaleDateString()
+          .toLowerCase()
+          .includes(searchLower)
+    );
+  }, [students, searchText]);
 
   const columns: TableProps<Student>["columns"] = [
     {
@@ -179,10 +201,20 @@ export default function MainTable() {
           Add Student
         </Button>
       </Flex>
+      <Flex justify="center" style={{ marginTop: 20 }}>
+        <Input
+          placeholder="Search..."
+          prefix={<SearchOutlined />}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          style={{ maxWidth: 400 }}
+        />
+      </Flex>
       <Table<Student>
         columns={columns}
-        dataSource={students}
+        dataSource={filteredStudents}
         style={{ margin: 20 }}
+        rowKey="id"
       />
     </Flex>
   );
