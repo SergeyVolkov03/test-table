@@ -1,101 +1,183 @@
 "use client";
 
-import { Button, Flex, Space, Table } from "antd";
+import { Button, Flex, Space, Table, Modal, Form, Input, Select } from "antd";
 import type { TableProps } from "antd";
 import { EditOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { useState } from "react";
 
-interface DataType {
-  key: string;
+interface Student {
+  id: string;
   name: string;
-  age: number;
-  address: string;
+  dateOfBirth: string;
+  grade: number;
 }
 
-const columns: TableProps<DataType>["columns"] = [
-  {
-    title: "Name",
-    dataIndex: "name",
-    key: "name",
-  },
-  {
-    title: "Age",
-    dataIndex: "age",
-    key: "age",
-  },
-  {
-    title: "Address",
-    dataIndex: "address",
-    key: "address",
-  },
-  {
-    title: "Action",
-    key: "action",
-    render: (_, record) => (
-      <Space size="middle" style={{ flexWrap: "wrap" }}>
-        <Button
-          type="primary"
-          icon={<EditOutlined />}
-          onClick={() => handleEdit(record)}
-        >
-          Edit
-        </Button>
-        <Button
-          type="primary"
-          danger
-          icon={<DeleteOutlined />}
-          onClick={() => handleDelete(record)}
-        >
-          Delete
-        </Button>
-      </Space>
-    ),
-  },
-];
-
-const data: DataType[] = [
-  {
-    key: "1",
-    name: "John Brown",
-    age: 32,
-    address: "New York No. 1 Lake Park",
-  },
-  {
-    key: "2",
-    name: "Jim Green",
-    age: 42,
-    address: "London No. 1 Lake Park",
-  },
-  {
-    key: "3",
-    name: "Joe Black",
-    age: 32,
-    address: "Sydney No. 1 Lake Park",
-  },
-];
-
-const handleEdit = (record: DataType) => {
-  console.log("Edit:", record);
-};
-
-const handleDelete = (record: DataType) => {
-  console.log("Delete:", record);
-};
+const grades = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export default function MainTable() {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [form] = Form.useForm();
+
+  const showModal = () => {
+    setIsModalOpen(true);
+  };
+
+  const showEditModal = (student: Student) => {
+    setEditingStudent(student);
+    setIsModalOpen(true);
+    form.setFieldsValue({
+      name: student.name,
+      dateOfBirth: student.dateOfBirth,
+      grade: student.grade,
+    });
+  };
+
+  const onFinish = (values: any) => {
+    if (editingStudent) {
+      const updatedStudents = students.map((student) =>
+        student.id === editingStudent.id ? { ...student, ...values } : student
+      );
+      setStudents(updatedStudents);
+    } else {
+      const newStudent: Student = {
+        id: Date.now().toString(),
+        name: values.name,
+        dateOfBirth: values.dateOfBirth,
+        grade: values.grade,
+      };
+      setStudents([...students, newStudent]);
+    }
+
+    setIsModalOpen(false);
+    setEditingStudent(null);
+    form.resetFields();
+  };
+
+  const handleCancel = () => {
+    setIsModalOpen(false);
+    setEditingStudent(null);
+    form.resetFields();
+  };
+
+  const handleDelete = (record: Student) => {
+    setStudents(students.filter((student) => student.id !== record.id));
+  };
+
+  const columns: TableProps<Student>["columns"] = [
+    {
+      title: "Name",
+      dataIndex: "name",
+      key: "name",
+    },
+    {
+      title: "Date of Birth",
+      dataIndex: "dateOfBirth",
+      key: "dateOfBirth",
+      render: (date) => new Date(date).toLocaleDateString(),
+    },
+    {
+      title: "Grade",
+      dataIndex: "grade",
+      key: "grade",
+    },
+    {
+      title: "Action",
+      key: "action",
+      render: (_, record) => (
+        <Space size="middle" style={{ flexWrap: "wrap" }}>
+          <Button
+            type="primary"
+            icon={<EditOutlined />}
+            onClick={() => showEditModal(record)}
+          >
+            Edit
+          </Button>
+          <Button
+            type="primary"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={() => handleDelete(record)}
+          >
+            Delete
+          </Button>
+        </Space>
+      ),
+    },
+  ];
+
   return (
     <Flex vertical>
+      <Modal
+        title={editingStudent ? "Edit Student" : "Add new Student"}
+        open={isModalOpen}
+        onCancel={handleCancel}
+        footer={[
+          <Button key="cancel" onClick={handleCancel}>
+            Cancel
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            htmlType="submit"
+            form="studentForm"
+          >
+            {editingStudent ? "Save" : "Add"}
+          </Button>,
+        ]}
+      >
+        <Form
+          id="studentForm"
+          form={form}
+          layout="vertical"
+          initialValues={{ grade: 1 }}
+          onFinish={onFinish}
+        >
+          <Form.Item
+            label="Name"
+            name="name"
+            rules={[{ required: true, message: "Please enter student name" }]}
+          >
+            <Input placeholder="Enter student name" />
+          </Form.Item>
+
+          <Form.Item
+            label="Date of Birth"
+            name="dateOfBirth"
+            rules={[{ required: true, message: "Please select date of birth" }]}
+          >
+            <Input type="date" />
+          </Form.Item>
+
+          <Form.Item
+            label="Grade"
+            name="grade"
+            rules={[{ required: true, message: "Please select grade" }]}
+          >
+            <Select placeholder="Select grade">
+              {grades.map((grade) => (
+                <Select.Option key={grade} value={grade}>
+                  {grade}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+        </Form>
+      </Modal>
       <Flex justify="center" style={{ marginTop: 20 }}>
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          style={{ maxWidth: 100 }}
+          style={{ padding: 5 }}
+          onClick={showModal}
         >
-          add line
+          Add Student
         </Button>
       </Flex>
-      <Table<DataType>
+      <Table<Student>
         columns={columns}
-        dataSource={data}
+        dataSource={students}
         style={{ margin: 20 }}
       />
     </Flex>
