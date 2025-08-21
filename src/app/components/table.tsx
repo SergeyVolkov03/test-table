@@ -34,7 +34,7 @@ export default function MainTable() {
     });
   };
 
-  const onFinish = (values: any) => {
+  const onFinish = (values: Student) => {
     if (editingStudent) {
       const updatedStudents = students.map((student) =>
         student.id === editingStudent.id ? { ...student, ...values } : student
@@ -70,17 +70,21 @@ export default function MainTable() {
       title: "Name",
       dataIndex: "name",
       key: "name",
+      sorter: (a, b) => a.name.localeCompare(b.name),
     },
     {
       title: "Date of Birth",
       dataIndex: "dateOfBirth",
       key: "dateOfBirth",
       render: (date) => new Date(date).toLocaleDateString(),
+      sorter: (a, b) =>
+        new Date(a.dateOfBirth).getTime() - new Date(b.dateOfBirth).getTime(),
     },
     {
       title: "Grade",
       dataIndex: "grade",
       key: "grade",
+      sorter: (a, b) => a.grade - b.grade,
     },
     {
       title: "Action",
